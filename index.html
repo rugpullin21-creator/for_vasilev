@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <title>Lean Mastery Pro</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- 1. SETTINGS & VARIABLES --- */
+        :root {
+            /* Premium Dark Palette */
+            --bg-deep: #0f172a;        /* Глубокий полночный */
+            --primary: #6366f1;        /* Индиго */
+            --primary-glow: rgba(99, 102, 241, 0.4);
+            --success: #10b981;        /* Изумруд */
+            --error: #f43f5e;          /* Роза */
+            
+            --text-main: #f8fafc;      /* Почти белый */
+            --text-muted: #94a3b8;     /* Серый металлик */
+            
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            
+            --ease-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+            
+            /* Безопасные зоны iPhone */
+            --safe-top: env(safe-area-inset-top, 20px);
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            height: 100dvh; /* Dynamic Height for iOS */
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- 2. AMBIENT BACKGROUND --- */
+        .ambient-light {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            z-index: -1;
+            animation: float 10s infinite alternate ease-in-out;
+        }
+        .one {
+            width: 300px; height: 300px;
+            background: var(--primary);
+            top: -10%; left: -10%;
+        }
+        .two {
+            width: 400px; height: 400px;
+            background: #ec4899;
+            bottom: -10%; right: -10%;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, 50px); }
+        }
+
+        /* --- 3. GLASS CARD --- */
+        .glass-card {
+            width: 100%;
+            height: 100%;
+            max-width: 600px;
+            max-height: 900px;
+            
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (min-width: 600px) {
+            .glass-card {
+                height: 85vh;
+                border-radius: 32px;
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            }
+        }
+
+        /* --- 4. HEADER --- */
+        .quiz-header {
+            padding: calc(16px + var(--safe-top)) 24px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            background: rgba(15, 23, 42, 0.4);
+        }
+
+        .progress-wrapper {
+            position: relative;
+            width: 50px; height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .progress-ring { transform: rotate(-90deg); }
+        .ring-bg { stroke: rgba(255,255,255,0.1); stroke-width: 4; fill: none; }
+        .ring-fill {
+            stroke: var(--primary);
+            stroke-width: 4;
+            fill: none;
+            stroke-dasharray: 138;
+            stroke-dashoffset: 138;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s var(--ease-smooth);
+            filter: drop-shadow(0 0 4px var(--primary));
+        }
+
+        .progress-text {
+            position: absolute;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .combo-container {
+            background: rgba(255,255,255,0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            color: #fbbf24;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s var(--ease-elastic);
+        }
+        .combo-container.visible { opacity: 1; transform: translateY(0); }
+
+        /* --- 5. CONTENT AREA --- */
+        .content-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.2) transparent;
+        }
+
+        #contentTransitionWrapper {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .fade-out { opacity: 0; transform: translateY(-10px); }
+        .fade-in { opacity: 0; transform: translateY(10px); }
+
+        .question-text {
+            font-size: 1.4rem;
+            font-weight: 700;
+            line-height: 1.4;
+            margin-bottom: 32px;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        /* --- 6. OPTIONS --- */
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-bottom: 20px;
+        }
+
+        .opt-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 18px 20px;
+            border-radius: 16px;
+            text-align: left;
+            font-size: 1rem;
+            color: var(--text-main);
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            user-select: none;
+        }
+
+        .opt-btn:active:not(:disabled) { transform: scale(0.98); background: rgba(255,255,255,0.1); }
+
+        /* Correct State */
+        .opt-btn.correct {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: var(--success);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+        }
+        .opt-btn.correct::after {
+            content: "✓"; position: absolute; right: 20px; font-weight: 800; color: var(--success);
+        }
+
+        /* Wrong State */
+        .opt-btn.wrong {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: var(--error);
+            color: #fff;
+        }
+        .opt-btn.wrong::after {
+            content: "✕"; position: absolute; right: 20px; font-weight: 800; color: var(--error);
+        }
+
+        .opt-btn:disabled { cursor: default; }
+
+        /* --- 7. FOOTER --- */
+        .quiz-footer {
+            padding: 16px 24px calc(16px + var(--safe-bottom));
+            background: rgba(15, 23, 42, 0.6);
+            border-top: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            gap: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn {
+            border: none;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-muted);
+            width: 56px;
+        }
+        .btn-secondary:disabled { opacity: 0.3; }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            flex: 1;
+            box-shadow: 0 4px 20px var(--primary-glow);
+        }
+        .btn-primary:disabled {
+            background: rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.3);
+            box-shadow: none;
+        }
+        .btn-primary:active:not(:disabled) { transform: scale(0.97); }
+
+        /* --- 8. RESULTS --- */
+        .result-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(40px);
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 30px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        .score-value {
+            font-size: 5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .result-desc {
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .btn-restart { width: 100%; max-width: 250px; }
+
+        @media (max-width: 380px) {
+            .question-text { font-size: 1.2rem; }
+            .opt-btn { padding: 14px; font-size: 0.95rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-light one"></div>
+    <div class="ambient-light two"></div>
+
+    <main class="glass-card">
+        <header class="quiz-header">
+            <div class="progress-wrapper">
+                <svg class="progress-ring" width="50" height="50">
+                    <circle class="ring-bg" cx="25" cy="25" r="22"></circle>
+                    <circle class="ring-fill" id="progressCircle" cx="25" cy="25" r="22"></circle>
+                </svg>
+                <span id="questionIndex" class="progress-text">1</span>
+            </div>
+            
+            <div class="combo-container" id="comboContainer">
+                <span class="combo-flame">🔥</span>
+                <span id="comboCount">0</span>
+            </div>
+        </header>
+
+        <section class="content-scroll" id="scrollContainer">
+            <div id="contentTransitionWrapper">
+                <h2 class="question-text" id="questionText">Загрузка вопросов...</h2>
+                <div class="options-grid" id="optionsGrid"></div>
+            </div>
+        </section>
+
+        <footer class="quiz-footer">
+            <button id="btnPrev" class="btn btn-secondary" disabled>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            </button>
+            <button id="btnNext" class="btn btn-primary" disabled>
+                <span>Далее</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+        </footer>
+
+        <div class="result-overlay" id="resultScreen">
+            <div class="result-content">
+                <div class="score-value" id="finalPercent">0%</div>
+                <h3 style="margin-bottom: 10px; font-size: 1.5rem;">Тест завершен</h3>
+                <p class="result-desc" id="finalMessage">Вы готовы к зачету.</p>
+                <button class="btn btn-primary btn-restart" onclick="location.reload()">
+                    Пройти заново
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- 1. DATA ---
+        const DB = [
+            { q: "1. Ценность услуги определяется клиентом:", a: ["В соответствии с выполненным договором поставки продукции", "Как верное и ожидаемое качество, привлекательная цена и срок выполнения", "В соответствии с подписанным актом выполненных работ", "Как ожидаемое количество, цена и условия доставки"], correct: 3 },
+            { q: "2. Из каких трех составляющих состоит любая работа?", a: ["Потери, незначимая работа, значимая работа", "Потери, работа по времени такта, периодическая работа", "Циклическая работа, значимая работа, периодическая работа", "Потери, повторные действия, контрольная работа"], correct: 0 },
+            { q: "3. Внешний клиент/заказчик - это:", a: ["Работники, который является поставщиком и заказчиком услуг", "Конечный потребитель произведенной продукции", "Руководитель предприятия, производящего продукцию", "Руководитель подразделения, производящего продукцию"], correct: 1 },
+            { q: "4. Выберите определение понятия «Потери»:", a: ["Затраты на поддержание ценности запасов", "Производство продуктов или услуг в большем объеме", "Затраты, возникающие из-за производства продукта с дефектами", "Любая деятельность, которая потребляет ресурсы, но не создает ценности для заказчика"], correct: 3 },
+            { q: "5. Какие действия можно отнести к виду потерь «перепроизводство»?", a: ["Делаем больше, чем хочет клиент", "Медленная работа IT-систем", "Хранение неиспользуемых документов", "Передача документации вручную"], correct: 0 },
+            { q: "6. Какие действия можно отнести к виду потерь «избыточная обработка»?", a: ["Работа с нуля вместо модификации существующих решений", "Перемещение между переделами крупной партии продукции", "Перемещение персонала", "Нерациональное размещение мощностей"], correct: 0 },
+            { q: "7. Что такое «Канбан»?", a: ["Инструмент визуализации запаса того или иного ресурса на протяжении всего процесса изготовления изделия", "Инструмент вытягивающей системы, который дает указание на производство или изъятие/передачу изделий с одного процесса на другой", "Инструмент производственной системы, который помогает эффективно устранять все виды потерь и постоянно улучшать производство", "Карточка визуализации запаса того или иного ресурса с указанием страхового запаса, необходимого до пополнения в нужном количестве"], correct: 1 },
+            { q: "8. Что такое выталкивающая система организации производства?", a: ["Организация производства выпуска продукции по плану, когда каждый процесс выполняет свой операционный план", "Организация производства, при котором детали и полуфабрикаты подаются на последующую технологическую операцию с предыдущей по сигналу с последующего этапа", "Организация производства, при котором детали и полуфабрикаты не передаются на следующую стадию до того, как они там потребуются", "Нет верных ответов"], correct: 0 },
+            { q: "9. Что такое вытягивающая система организации производства?", a: ["Организация производства выпуска продукции по плану, когда каждый процесс выполняет свой операционный план", "Организация производства, при котором детали и полуфабрикаты подаются на последующую технологическую операцию с предыдущей по сигналу с последующего этапа", "Каждый процесс выполняет свой план", "Нет верных ответов"], correct: 1 },
+            { q: "10. Что такое «Поток создания ценности»?", a: ["Деятельность, которая возобновляет ресурсы, потребленные ранее в процессе производства с целью увеличения их стоимости", "Последовательность действий, направленных на своевременное выполнение плана работ", "Преобразование материалов и информации в продукт или услугу для клиента", "Идеально созданный технологический процесс"], correct: 2 },
+            { q: "11. Какая карта потока создания ценностей разрабатывается при картировании в первую очередь?", a: ["Карта текущего состояния", "Карта целевого состояния", "Карта пересечения потоков", "Карта идеального состояния"], correct: 0 },
+            { q: "12. Что такое информационный поток создания ценности?", a: ["Информация от внешнего поставщика", "Информация от клиента о наличии средств для осуществления выплат по договору", "Информация, которая сообщает каждому процессу, что производить и куда передавать результат", "Информация от руководителя (совещания, пятиминутки, рабочие совещания)"], correct: 2 },
+            { q: "13. Выберите правильную последовательность шагов применения системы 5С:", a: ["Сортировка, содержание в чистоте, соблюдение порядка, совершенствование, стандартизация", "Сортировка, соблюдение порядка, содержание в чистоте, стандартизация, совершенствование", "Сортировка, содержание в чистоте, совершенствование, соблюдение порядка, стандартизация", "Стандартизация, содержание в чистоте, соблюдение порядка, совершенствование, сортировка"], correct: 1 },
+            { q: "14. При реализации первого шага «Сортировка», на какие виды необходимо рассортировать имеющиеся на рабочем месте предметы?", a: ["Нужно постоянно, не нужно срочно, не нужно вообще", "Нужные, ненужные, сломанные", "Плохие, хорошие, не очень плохие", "Технологичные, цикличные, периодичные"], correct: 1 },
+            { q: "15. Что такое «зона карантина»?", a: ["Участок хранения предметов, назначение которых не определено (ненужные предметы)", "Место ремонта аварийного оборудования", "Зона хранения неликвидных товаров", "Участок хранения брака"], correct: 0 },
+            { q: "16. На каком шаге системы 5С осуществляется рациональное размещение предметов, инструментов, документов?", a: ["Содержание в чистоте", "Стандартизация", "Соблюдение порядка", "Сортировка"], correct: 2 },
+            { q: "17. На каком шаге системы «5С» можно применить визуальное обозначение мест размещения предметов?", a: ["Соблюдение порядка", "Совершенствование", "Стандартизация", "Содержание в чистоте"], correct: 0 },
+            { q: "18. В чем заключается цель третьего шага «Содержание в чистоте»?", a: ["В поддержании рабочего места и оборудования в чистом работоспособном состоянии", "В соответствии требованиям технологического процесса", "В удовлетворении требований клиента", "Нет верных ответов"], correct: 0 },
+            { q: "19. Различие почасового производственного (ППА) анализа и производственного анализа (ПА):", a: ["ПА - это оценка выполнения плана производства и выявление причин, повлекших его отклонения", "ППА - это производственный анализ на рабочем месте, выполняемый с частотой, обеспечивающей максимально быстрое решение проблем, в общем случае - один раз в час", "Все ответы верны", "Нет верных ответов"], correct: 2 },
+            { q: "20. Почасовой производственный анализ показывает:", a: ["Динамику выполнения сменного задания", "Отклонения", "Напряженность труда", "Загрузку оборудования"], correct: 0 },
+            { q: "21. Время такта - это:", a: ["Расчетный интервал времени выпуска единицы заказанной продукции, соответствующий мощности рабочего места", "Измеренный по факту интервал времени выпуска единицы заказанной продукции, соответствующий потребительскому спросу", "Ориентировочный интервал времени выпуска единицы заказанной продукции, чтобы спланировать работу на смену", "Расчетный интервал времени выпуска единицы заказанной продукции, соответствующий потребительскому спросу"], correct: 3 },
+            { q: "22. Сколько замеров времени необходимо сделать по каждой операции?", a: ["Пять", "Десять", "Три", "Один"], correct: 1 },
+            { q: "23. По каким этапам проводится хронометраж?", a: ["Подготовка, проведение", "Подготовка, проведение, анализ", "Подготовка, проведение, анализ, разработка мероприятий", "Нет верных ответов"], correct: 1 },
+            { q: "24. Какие этапы необходимы при построении диаграммы Спагетти?", a: ["Выбрать зону наблюдения, построить диаграмму текущего состояния", "Выбрать зону наблюдения, построить диаграмму текущего состояния, проанализировать результаты", "Выбрать зону наблюдения, построить диаграмму текущего состояния, проанализировать результаты, построить диаграмму целевого состояния", "Нет верных ответов"], correct: 1 },
+            { q: "25. Что позволяет увидеть диаграмма Спагетти?", a: ["Зафиксировать и провести анализ фактических путей перемещения продукции и людей", "Разработать правильность выполнения технологических процессов в соответствии с путями перемещения продукта", "Существенно сократить незавершенное производство", "Разработать план повышения качества продукции за счет сокращения потерь от ожидания"], correct: 0 },
+            { q: "26. Какие три показателя являются составляющими стандартизированной работы?", a: ["Время цикла, отсутствие потерь", "Время такта, время цикла, минимальные запасы", "Значимая работа, отсутствие колебаний, последовательность выполнения операций", "Время такта, стандартная последовательность выполнения операций, стандартные запасы"], correct: 3 },
+            { q: "27. Что задает время такта?", a: ["Качество выпускаемой продукции", "Цикличность работы", "Темп работы", "Уровень проблем"], correct: 2 },
+            { q: "28. Чем отличается время такта от времени цикла?", a: ["Время цикла - это отправная точка для расчета времени такта", "Время такта - это время прохода партии продукции через участок, а время цикла - это время изготовления одного изделия на рабочем месте", "Время такта - это технологическое время прохода продукции через один рабочий пост, а время цикла - это расчетный период времени выхода и отгрузки продукции клиенту", "Время такта - это расчетный интервал времени, а время цикла - это физический параметр, снимаемый прямым хронометражем"], correct: 3 },
+            { q: "29. Что характеризуют колебания?", a: ["Отклонения между временем цикла и временем такта", "Точность проведения хронометража", "Уровень стабильности операции или ее элементов", "Корректность выбора точки отсчета"], correct: 2 },
+            { q: "30. Что необходимо отображать на бланке стандартизированной работы?", a: ["Проблемное оборудование", "Последовательность выполнения работ", "Материальный поток", "Информационные потоки"], correct: 1 },
+            { q: "31. В каком бланке стандартизированной работы отображается траектория перемещений оператора?", a: ["В подготовительном листе наблюдений", "На объединенной карте стандартизированной работы", "На карте стандартизированной работы", "В таблице сбалансированной работы"], correct: 2 },
+            { q: "32. Какова цель снижения времени переналадки?", a: ["Снижение размеров производственных партий", "Снижение загрузки оператора", "Снижение затрат на персонал", "Снижение износа оборудования"], correct: 0 },
+            { q: "33. На какие виды работ принято разделять действия в рамках применения инструмента Быстрая переналадка?", a: ["Внешние и внутренние", "Настройки и наладка", "Организационные и технические", "Полезная и бесполезная"], correct: 0 },
+            { q: "34. Какие работы относятся к внутренним при проведении переналадки?", a: ["Работы, которые можно осуществить только при остановке производственного процесса", "Работы, которые во время переналадки осуществляются на рабочем месте", "Работы, которые осуществляются во время переналадки персоналом, который непосредственно занят производством изделий на оборудовании", "Работы, которые необходимо выполнить во время проведения переналадки"], correct: 0 },
+            { q: "35. Какие работы относятся к внешним при проведении переналадки?", a: ["Работы, которые можно осуществить без остановки производственного процесса", "Работы, которые во время переналадки осуществляются вне рабочего места", "Работы, которые осуществляются во время переналадки персоналом, который непосредственно занят производством изделий на оборудовании", "Работы, которые необходимо выполнить во время проведения переналадки"], correct: 0 },
+            { q: "36. С какой целью разделяют работы при проведении переналадки на внешние и внутренние?", a: ["Для переноса работ из внутренних во внешние", "Для переноса работ из внешних во внутренние", "Для устранения внешних работ", "Для оценки эффективности переналадки"], correct: 0 },
+            { q: "37. Где обязательно должен быть размещен стандарт переналадки?", a: ["У наладчиков", "У мастера", "На рабочем месте", "Вместе с остальными стандартами"], correct: 2 }
+        ];
+
+        // --- 2. STATE ---
+        let quiz = [];
+        let currentIndex = 0;
+        let userAnswers = [];
+        let combo = 0;
+
+        // --- 3. UI REFERENCES ---
+        const ui = {
+            ring: document.getElementById('progressCircle'),
+            idx: document.getElementById('questionIndex'),
+            comboCont: document.getElementById('comboContainer'),
+            comboCount: document.getElementById('comboCount'),
+            wrapper: document.getElementById('contentTransitionWrapper'),
+            text: document.getElementById('questionText'),
+            options: document.getElementById('optionsGrid'),
+            prev: document.getElementById('btnPrev'),
+            next: document.getElementById('btnNext'),
+            result: document.getElementById('resultScreen'),
+            score: document.getElementById('finalPercent'),
+            msg: document.getElementById('finalMessage')
+        };
+
+        // --- 4. INIT ---
+        function init() {
+            quiz = shuffleArray([...DB]);
+            currentIndex = 0;
+            userAnswers = new Array(quiz.length).fill(null);
+            combo = 0;
+            updateCombo(0);
+            renderQuestion(false);
+            ui.result.style.display = 'none';
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // --- 5. RENDER ---
+        function renderQuestion(withAnimation = true) {
+            const total = quiz.length;
+            const offset = 138 - ((currentIndex / total) * 138);
+            ui.ring.style.strokeDashoffset = offset;
+            ui.idx.textContent = currentIndex + 1;
+
+            const draw = () => {
+                const q = quiz[currentIndex];
+                ui.text.textContent = q.q;
+                ui.options.innerHTML = '';
+
+                q.a.forEach((ans, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'opt-btn';
+                    btn.textContent = ans;
+                    
+                    if(userAnswers[currentIndex] !== null) {
+                        btn.disabled = true;
+                        if(idx === q.correct) btn.classList.add('correct');
+                        else if(idx === userAnswers[currentIndex]) btn.classList.add('wrong');
+                    } else {
+                        btn.onclick = () => handleAnswer(idx);
+                    }
+                    ui.options.appendChild(btn);
+                });
+                
+                document.getElementById('scrollContainer').scrollTop = 0;
+            };
+
+            if(withAnimation) {
+                ui.wrapper.classList.add('fade-out');
+                setTimeout(() => {
+                    draw();
+                    ui.wrapper.classList.remove('fade-out');
+                    ui.wrapper.classList.add('fade-in');
+                    setTimeout(() => ui.wrapper.classList.remove('fade-in'), 300);
+                }, 300);
+            } else {
+                draw();
+            }
+
+            updateButtons();
+        }
+
+        function handleAnswer(idx) {
+            if(navigator.vibrate) navigator.vibrate(15);
+            
+            userAnswers[currentIndex] = idx;
+            const q = quiz[currentIndex];
+            
+            if(idx === q.correct) {
+                combo++;
+                updateCombo(combo);
+            } else {
+                combo = 0;
+                updateCombo(0);
+            }
+
+            const btns = ui.options.children;
+            for(let i=0; i<btns.length; i++) {
+                btns[i].disabled = true;
+                if(i === q.correct) btns[i].classList.add('correct');
+                else if(i === idx) btns[i].classList.add('wrong');
+            }
+
+            updateButtons();
+        }
+
+        function updateButtons() {
+            ui.prev.disabled = currentIndex === 0;
+            const isAnswered = userAnswers[currentIndex] !== null;
+            ui.next.disabled = !isAnswered;
+            
+            const span = ui.next.querySelector('span');
+            span.textContent = (currentIndex === quiz.length - 1) ? 'Завершить' : 'Далее';
+        }
+
+        function updateCombo(val) {
+            ui.comboCount.textContent = val;
+            if(val > 1) {
+                ui.comboCont.classList.add('visible');
+            } else {
+                ui.comboCont.classList.remove('visible');
+            }
+        }
+
+        // --- 6. NAVIGATION ---
+        ui.next.addEventListener('click', () => {
+            if(currentIndex < quiz.length - 1) {
+                currentIndex++;
+                renderQuestion(true);
+            } else {
+                finishQuiz();
+            }
+        });
+
+        ui.prev.addEventListener('click', () => {
+            if(currentIndex > 0) {
+                currentIndex--;
+                renderQuestion(true);
+            }
+        });
+
+        // --- 7. FINISH ---
+        function finishQuiz() {
+            let score = 0;
+            userAnswers.forEach((ans, i) => {
+                if(ans === quiz[i].correct) score++;
+            });
+            
+            const percent = Math.round((score / quiz.length) * 100);
+            ui.score.textContent = percent + '%';
+            
+            if(percent === 100) ui.msg.textContent = "Идеально! Вы полностью готовы.";
+            else if(percent >= 80) ui.msg.textContent = `Отлично! ${score} из ${quiz.length}.`;
+            else ui.msg.textContent = `Нужно повторить. ${score} из ${quiz.length}.`;
+            
+            ui.result.style.display = 'flex';
+            
+            if(percent > 70) fireConfetti();
+        }
+
+        function fireConfetti() {
+            const colors = ['#6366f1', '#10b981', '#f43f5e', '#fbbf24'];
+            const container = document.body;
+            
+            for(let i=0; i<50; i++) {
+                const p = document.createElement('div');
+                p.style.position = 'fixed';
+                p.style.width = '10px';
+                p.style.height = '10px';
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.top = '50%';
+                p.style.left = '50%';
+                p.style.zIndex = '100';
+                p.style.borderRadius = '50%';
+                p.style.pointerEvents = 'none';
+                
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = Math.random() * 200 + 50;
+                const tx = Math.cos(angle) * velocity;
+                const ty = Math.sin(angle) * velocity;
+                
+                p.animate([
+                    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                    { transform: `translate(${tx}px, ${ty}px) scale(0)`, opacity: 0 }
+                ], {
+                    duration: 1000 + Math.random() * 500,
+                    easing: 'cubic-bezier(0, .9, .57, 1)',
+                    fill: 'forwards'
+                });
+                
+                container.appendChild(p);
+                setTimeout(() => p.remove(), 2000);
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
